@@ -1,0 +1,647 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[french]{babel}
+\usepackage{geometry}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{enumitem}
+\usepackage{tcolorbox}
+\usepackage{tikz}
+\usepackage{amsmath,amssymb}
+\usepackage{microtype}
+\usepackage{float}
+\usepackage{hyperref}
+
+\geometry{margin=2.25cm, top=2.45cm, bottom=2.35cm}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.58em}
+\setlength{\emergencystretch}{3em}
+\setcounter{tocdepth}{2}
+
+\definecolor{vertprincipal}{HTML}{1A6A52}
+\definecolor{vertfonce}{HTML}{124D3B}
+\definecolor{vertpale}{HTML}{EDF6F2}
+\definecolor{encre}{HTML}{18251F}
+\definecolor{grisdoux}{HTML}{5D6D66}
+\definecolor{bordure}{HTML}{D7E5DF}
+\definecolor{ambre}{HTML}{A86807}
+\definecolor{ambrepale}{HTML}{FBF3E2}
+\definecolor{rougepale}{HTML}{FBEAE8}
+\definecolor{rouge}{HTML}{C24A3A}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=vertfonce,
+  urlcolor=vertprincipal,
+  pdftitle={VeriLot 2.0 : verification de lots de donnees par preuves de Merkle},
+  pdfauthor={Aya Laghnam}
+}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{grisdoux}VeriLot 2.0\quad|\quad Preuves de Merkle et ancrage scelle}
+\fancyhead[R]{\small\color{grisdoux}\thepage}
+\fancyfoot[C]{\small\color{grisdoux}Aya Laghnam\quad|\quad ENSAM\quad|\quad 2026}
+\renewcommand{\headrulewidth}{0.3pt}
+\renewcommand{\footrulewidth}{0pt}
+
+\titleformat{\section}{\Large\bfseries\color{vertfonce}}{\thesection.}{0.6em}{}
+\titleformat{\subsection}{\large\bfseries\color{encre}}{\thesubsection}{0.6em}{}
+\titleformat{\subsubsection}{\normalsize\bfseries\color{encre}}{\thesubsubsection}{0.6em}{}
+\titlespacing*{\section}{0pt}{1.0em}{0.45em}
+\titlespacing*{\subsection}{0pt}{0.8em}{0.25em}
+
+\tcbuselibrary{skins,breakable}
+\newtcolorbox{encadre}[1]{
+  enhanced,breakable,
+  colback=vertpale,colframe=vertprincipal!70,
+  boxrule=0.55pt,arc=2mm,
+  left=3.8mm,right=3.8mm,top=2.4mm,bottom=2.4mm,
+  coltitle=white,colbacktitle=vertprincipal!90,
+  fonttitle=\sffamily\bfseries,
+  title={#1},
+  attach boxed title to top left={xshift=3mm,yshift=-2mm},
+  boxed title style={arc=1.2mm,boxrule=0pt}
+}
+
+\newcommand{\code}[1]{\texttt{\small #1}}
+\newcommand{\point}[1]{\textcolor{vertprincipal}{\textbf{#1}}}
+\newcommand{\hashcourt}[1]{{\small\ttfamily #1\ldots}}
+\newcommand{\hashtrois}[3]{{\fontsize{7.0}{8.2}\selectfont\ttfamily #1\par\vspace{0.4pt}#2\par\vspace{0.4pt}#3\par}}
+\newcommand{\grillepaire}[5]{%
+  \begin{minipage}[t]{0.47\linewidth}\raggedright\footnotesize\textbf{\textcolor{vertfonce}{#1}}\par\vspace{2pt}#2\end{minipage}\hfill
+  \begin{minipage}[t]{0.47\linewidth}\raggedright\footnotesize\textbf{\textcolor{vertfonce}{#3}}\par\vspace{2pt}#4\end{minipage}%
+  \par\vspace{0.55em}{\footnotesize\color{grisdoux}#5}\par}
+
+\hyphenpenalty=10000
+\exhyphenpenalty=10000
+\lefthyphenmin=63
+\righthyphenmin=63
+\sloppy
+
+\begin{document}
+\raggedright
+\pagestyle{empty}
+
+\begin{titlepage}
+\thispagestyle{empty}
+\newgeometry{margin=1.9cm, top=1.7cm, bottom=1.7cm}
+\begin{tikzpicture}[remember picture,overlay]
+  \fill[vertpale] (current page.north west) rectangle ([yshift=-8.8cm]current page.north east);
+  \fill[vertprincipal] (current page.north west) rectangle ([yshift=-0.38cm]current page.north east);
+  \node[anchor=north east,opacity=0.08] at ([xshift=-1.2cm,yshift=-1.2cm]current page.north east)
+    {\begin{tikzpicture}[scale=1]
+      \foreach \x in {0,1.2,2.4,3.6} \foreach \y in {0,-1.0,-2.0,-3.0} \node[draw=vertfonce,circle,minimum size=5mm,inner sep=0pt] at (\x,\y) {};
+      \foreach \x in {0.6,1.8,3.0} \foreach \y in {-0.5,-1.5,-2.5} \node[draw=vertfonce,circle,minimum size=5mm,inner sep=0pt] at (\x,\y) {};
+    \end{tikzpicture}};
+\end{tikzpicture}
+
+\vspace*{0.6cm}
+{\color{vertfonce}\sffamily\small\bfseries ÉCOLE NATIONALE SUPÉRIEURE D'ARTS ET MÉTIERS \quad|\quad ENSAM\par}
+\vspace{0.15cm}
+{\color{grisdoux}\small Rapport de projet\quad|\quad Sécurité et intégrité des données\par}
+
+\vspace{2.2cm}
+{\color{vertprincipal}\sffamily\bfseries\fontsize{14}{17}\selectfont PROJET 35\par}
+\vspace{0.35cm}
+{\color{encre}\sffamily\bfseries\fontsize{30}{36}\selectfont Vérification de lots de données\par}
+\vspace{0.18cm}
+{\color{vertfonce}\sffamily\bfseries\fontsize{30}{36}\selectfont par preuves de Merkle\par}
+\vspace{0.55cm}
+{\color{grisdoux}\Large\sffamily VeriLot 2.0\quad:\quad ancrage groupé, sceaux Ed25519 et passeports de preuve\par}
+
+\vspace{0.9cm}
+\begin{tcolorbox}[enhanced,colback=white,colframe=bordure,boxrule=0.5pt,arc=2mm,left=5mm,right=5mm,top=4mm,bottom=4mm,width=0.92\textwidth]
+\color{encre}\large
+Ce rapport présente une plateforme web qui prouve l'intégrité d'un lot de fichiers sans exposer leur contenu. Les empreintes SHA 256 alimentent un arbre de Merkle, les racines sont ancrées dans une blockchain locale minée et scellée, puis une vérification autonome confirme qu'un fichier est identique ou qu'il a été modifié.
+\end{tcolorbox}
+
+\vspace{0.9cm}
+\begin{tabular}{@{}>{\sffamily\bfseries\color{vertfonce}}p{4.2cm}p{10cm}@{}}
+Réalisé par & Aya Laghnam \\
+Encadrement & Projet académique ENSAM \\
+Date & 19 décembre 2026 \\
+Technologies & Python, FastAPI, React, SQLite, SHA 256, Ed25519 \\
+Dépôt & \href{https://github.com/AyaLaghnam12/Projet35_Merkle_v2}{github.com/AyaLaghnam12/Projet35\_Merkle\_v2} \\
+\end{tabular}
+
+\vfill
+\begin{tcolorbox}[enhanced,colback=white,colframe=bordure,boxrule=0.5pt,arc=2mm,left=3mm,right=3mm,top=3mm,bottom=3mm]
+\begin{tabularx}{\textwidth}{XXXX}
+{\sffamily\bfseries\color{vertprincipal}Empreinte}\par\vspace{1mm}{\small\color{grisdoux}Chaque fichier reçoit une identité cryptographique unique.} &
+{\sffamily\bfseries\color{vertprincipal}Preuve}\par\vspace{1mm}{\small\color{grisdoux}La racine de Merkle résume tout le lot.} &
+{\sffamily\bfseries\color{vertprincipal}Sceau}\par\vspace{1mm}{\small\color{grisdoux}La blockchain locale ancre et signe la racine.} &
+{\sffamily\bfseries\color{vertprincipal}Verdict}\par\vspace{1mm}{\small\color{grisdoux}L'original passe, le fichier modifié échoue.} \\
+\end{tabularx}
+\end{tcolorbox}
+\restoregeometry
+\end{titlepage}
+
+\pagestyle{fancy}
+\setcounter{page}{1}
+
+\tableofcontents
+\newpage
+\section{Introduction}
+
+La circulation de fichiers numériques pose une question simple et exigeante : comment prouver qu'un document n'a pas été modifié depuis un instant de référence ? Dans un dossier de candidature, une archive comptable ou un relevé technique, une modification minime peut changer le sens d'une pièce sans laisser de trace visible.
+
+Le projet 35 répond à ce besoin avec une méthode cryptographique vérifiable. Plutôt que de comparer des fichiers entiers ou de confier la décision à une autorité opaque, la plateforme VeriLot calcule des empreintes SHA 256, organise ces empreintes dans un arbre de Merkle, puis ancre la racine obtenue dans une blockchain locale minée. La vérification recalcule ensuite la preuve à partir du fichier fourni.
+
+\begin{encadre}{Objectif du projet}
+Concevoir une application web capable d'enregistrer un lot de fichiers, de produire une racine de Merkle, d'ancrer cette racine dans une chaîne de blocs locale, de générer une preuve d'inclusion et de vérifier qu'un fichier présenté est bien celui qui a été enregistré.
+\end{encadre}
+
+\subsection{Problématique}
+
+Le problème traité réunit quatre contraintes. Il faut d'abord identifier chaque fichier de manière fiable. Il faut ensuite produire une trace compacte pour un lot entier, même lorsqu'il contient de nombreux documents. Il faut aussi rendre cette trace difficile à contester après coup. Enfin, la preuve doit être vérifiable de façon autonome, sans exposer les autres fichiers du lot.
+
+\subsection{Réponse apportée par VeriLot 2.0}
+
+VeriLot 2.0 reprend les fondations du projet initial et les renforce. La version livrée apporte une interface React, une API Python FastAPI, une base SQLite, un ancrage groupé de plusieurs lots dans un même bloc, une signature Ed25519 sur chaque bloc, un passeport de preuve exportable vérifiable hors ligne, un laboratoire d'altération et un tableau de bord analytique.
+
+\begin{table}[H]
+\centering
+\caption{Périmètre fonctionnel livré.}
+\label{tab:perimetre}
+\small
+\begin{tabularx}{\textwidth}{@{}p{4.8cm}Xc@{}}
+\toprule
+\textbf{Exigence du sujet} & \textbf{Réalisation VeriLot 2.0} & \textbf{Statut} \\
+\midrule
+Empreintes de fichiers & Empreinte SHA 256 calculée pour chaque fichier, feuille Merkle calculée séparément avec préfixe de domaine. & Oui \\
+Construction de l'arbre de Merkle & Niveaux complets calculés, duplication du dernier nœud impair, racine unique par lot. & Oui \\
+Enregistrement de la racine sur blockchain & Racine ancrée dans un bloc local miné par preuve de travail, avec transaction d'ancrage traçable. & Oui \\
+Génération de preuve d'inclusion & Chemin des frères enregistré, reconstruction pas à pas, passeport JSON exportable. & Oui \\
+Vérification dans l'interface & Vérification depuis un lot, vérification de passeport, laboratoire d'altération de preuve. & Oui \\
+Test avec fichier modifié & Le fichier original est accepté, la copie modifiée est rejetée avec diagnostic par contrôle. & Oui \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Fondements techniques}
+
+\subsection{Empreinte SHA 256}
+
+Une fonction de hachage cryptographique transforme une donnée de taille variable en empreinte de taille fixe. VeriLot utilise SHA 256, qui produit une empreinte de 256 bits, affichée en hexadécimal sur 64 caractères.
+
+La propriété recherchée est la sensibilité au moindre changement. Modifier un octet, un caractère ou un montant dans un fichier produit une empreinte complètement différente. Cette propriété rend l'empreinte utile comme sceau d'intégrité : on ne compare plus deux documents volumineux, on compare leurs empreintes.
+
+\subsection{Arbre de Merkle}
+
+Un arbre de Merkle organise des empreintes en structure binaire. Les feuilles représentent les fichiers. Chaque nœud interne est obtenu en hachant la concaténation de ses deux enfants. Le processus remonte jusqu'à une racine unique.
+
+\[
+h_{\text{feuille}} = H(\texttt{0x00} \,\|\, \text{contenu})
+\qquad
+h_{\text{noeud}} = H(\texttt{0x01} \,\|\, h_{\text{gauche}} \,\|\, h_{\text{droite}})
+\]
+
+Le préfixe de domaine évite une confusion entre une feuille et un nœud interne. Lorsque le nombre d'éléments est impair à un niveau, le dernier élément est dupliqué pour conserver une structure binaire complète.
+
+\subsection{Preuve d'inclusion}
+
+La preuve d'inclusion permet de démontrer qu'un fichier appartient à un lot sans transmettre les autres fichiers. Le vérificateur reçoit la feuille du fichier, le chemin des frères et la racine attendue. Il reconstitue les hachages niveau par niveau. Si la racine reconstruite est identique à la racine ancrée, la preuve est valide.
+
+\begin{encadre}{Vérification pas à pas}
+\begin{enumerate}[leftmargin=1.4em,itemsep=0.2em]
+  \item Calculer l'empreinte SHA 256 du fichier fourni.
+  \item Calculer la feuille Merkle avec le préfixe \code{0x00}.
+  \item Pour chaque étape du chemin, placer le frère à gauche ou à droite selon l'indication.
+  \item Calculer \code{SHA256(0x01 || gauche || droite)} et prendre le résultat comme valeur courante.
+  \item Comparer la racine finale à la racine attendue du lot.
+\end{enumerate}
+\end{encadre}
+
+\subsection{Blockchain locale scellée}
+
+La blockchain utilisée ici est une simulation locale pédagogique. Elle conserve l'idée utile au projet : un registre ordonné, chaîné par empreintes, où modifier une donnée passée casse la cohérence globale.
+
+Chaque bloc contient un index, un horodatage, le hash du bloc précédent, la racine de Merkle des ancrages, une difficulté, un nonce, le hash du bloc et une signature Ed25519. Le minage cherche un nonce qui produit un hash commençant par le nombre requis de zéros hexadécimaux.
+
+\[
+\text{empreinte du bloc} = H(\text{index} \,\|\, \text{horodatage} \,\|\, \text{hash précédent} \,\|\, \text{racine des ancrages} \,\|\, \text{difficulté} \,\|\, \text{nonce})
+\]
+
+La signature Ed25519 apporte un sceau d'autorité : le bloc n'est pas seulement miné, il est aussi signé par la clé locale de la plateforme. L'audit vérifie cette signature avec la clé publique.
+
+\subsection{Ancrage groupé et double preuve}
+
+La version 2 introduit une innovation de structure. Au lieu d'ancrer un lot par bloc, la plateforme regroupe les lots en attente dans un même bloc. Chaque lot devient une transaction d'ancrage :
+
+\[
+tx = H(\texttt{ancre} \,\|\, \text{identifiant du lot} \,\|\, \text{nom} \,\|\, \text{racine du lot} \,\|\, \text{nombre de fichiers})
+\]
+
+Les transactions du bloc forment ensuite un arbre de Merkle. La racine de cet arbre est inscrite dans l'en tête du bloc. On obtient ainsi deux niveaux de preuve :
+
+\begin{itemize}[leftmargin=1.4em,itemsep=0.2em]
+  \item une preuve Merkle prouve qu'un fichier appartient à un lot ;
+  \item une seconde preuve Merkle prouve que la transaction du lot appartient au bloc.
+\end{itemize}
+
+Cette organisation réduit le coût d'ancrage, conserve une traçabilité fine et permet d'expliquer clairement la relation entre fichier, lot, transaction et bloc.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  x=1cm,y=1cm,
+  boite/.style={draw=bordure,rounded corners=2mm,fill=white,align=center,inner sep=5pt,font=\small\sffamily},
+  accent/.style={draw=vertprincipal!70,rounded corners=2mm,fill=vertpale,align=center,inner sep=5pt,font=\small\sffamily},
+  fleche/.style={->,thick,draw=vertprincipal!75}
+]
+  \node[boite,minimum width=3.2cm,minimum height=1.0cm] (f1) at (0,0) {Fichier A};
+  \node[boite,minimum width=3.2cm,minimum height=1.0cm] (f2) at (4.2,0) {Fichier B};
+  \node[boite,minimum width=3.2cm,minimum height=1.0cm] (f3) at (8.4,0) {Fichier C};
+  \node[accent,minimum width=3.6cm,minimum height=1.0cm] (r) at (4.2,2.1) {Racine du lot};
+  \node[accent,minimum width=3.8cm,minimum height=1.0cm] (tx) at (4.2,4.0) {Transaction d'ancrage};
+  \node[boite,minimum width=3.8cm,minimum height=1.0cm] (tx2) at (10.0,4.0) {Autre transaction};
+  \node[accent,minimum width=4.2cm,minimum height=1.0cm] (rb) at (7.1,5.9) {Racine des ancrages};
+  \node[boite,minimum width=4.8cm,minimum height=1.1cm] (bloc) at (7.1,7.9) {Bloc miné et signé Ed25519};
+
+  \draw[fleche] (f1) -- (r);
+  \draw[fleche] (f2) -- (r);
+  \draw[fleche] (f3) -- (r);
+  \draw[fleche] (r) -- (tx);
+  \draw[fleche] (tx) -- (rb);
+  \draw[fleche] (tx2) -- (rb);
+  \draw[fleche] (rb) -- (bloc);
+\end{tikzpicture}
+\caption{Double niveau de preuve : du fichier vers la racine du lot, puis vers le bloc.}
+\label{fig:doublepreuve}
+\end{figure}
+\section{Architecture de la solution}
+
+\subsection{Vue d'ensemble}
+
+L'application suit une architecture claire en trois couches.
+
+\begin{itemize}[leftmargin=1.4em,itemsep=0.2em]
+  \item \textbf{Frontend React.} L'interface permet de créer des lots, visualiser l'arbre, générer une preuve, vérifier un fichier, contrôler un passeport, consulter le tableau de bord et explorer la blockchain.
+  \item \textbf{API FastAPI.} Le backend reçoit les fichiers, calcule les empreintes, construit les preuves, mine les blocs, signe les en têtes, vérifie les passeports et expose les indicateurs.
+  \item \textbf{Persistance SQLite.} Les lots, fichiers, blocs, vérifications et événements sont stockés localement dans une base SQLite.
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  x=1cm,y=1cm,
+  cadre/.style={draw=bordure,rounded corners=2mm,fill=white,inner sep=6pt},
+  titre/.style={font=\small\sffamily\bfseries,align=center},
+  petit/.style={font=\scriptsize\sffamily,align=center,text=grisdoux},
+  fleche/.style={->,thick,draw=vertprincipal!75}
+]
+  \node[cadre,minimum width=4.8cm,minimum height=4.2cm] (front) at (0,0) {};
+  \node[titre,anchor=north] at (front.north) {\vphantom{Ag}Interface React};
+  \node[petit] at ([yshift=0.7cm]front.center) {Tableau de bord};
+  \node[petit] at ([yshift=0.0cm]front.center) {Lots et preuves};
+  \node[petit] at ([yshift=-0.7cm]front.center) {Vérification et labo};
+  \node[petit] at ([yshift=-1.4cm]front.center) {Explorateur blockchain};
+
+  \node[cadre,minimum width=5.4cm,minimum height=4.2cm] (api) at (7.0,0) {};
+  \node[titre,anchor=north] at (api.north) {\vphantom{Ag}API FastAPI};
+  \node[petit] at ([yshift=0.7cm]api.center) {Routes lots et preuves};
+  \node[petit] at ([yshift=0.0cm]api.center) {Service de vérification};
+  \node[petit] at ([yshift=-0.7cm]api.center) {Moteur Merkle};
+  \node[petit] at ([yshift=-1.4cm]api.center) {Blockchain et signature};
+
+  \node[cadre,minimum width=4.3cm,minimum height=4.2cm] (db) at (13.6,0) {};
+  \node[titre,anchor=north] at (db.north) {\vphantom{Ag}SQLite};
+  \node[petit] at ([yshift=0.7cm]db.center) {lots et fichiers};
+  \node[petit] at ([yshift=0.0cm]db.center) {blocs et ancrages};
+  \node[petit] at ([yshift=-0.7cm]db.center) {vérifications};
+  \node[petit] at ([yshift=-1.4cm]db.center) {journal d'activité};
+
+  \draw[fleche] ([yshift=0.5cm]front.east) -- node[above,font=\scriptsize\sffamily,text=grisdoux]{requêtes HTTP} ([yshift=0.5cm]api.west);
+  \draw[fleche] ([yshift=-0.5cm]api.west) -- node[below,font=\scriptsize\sffamily,text=grisdoux]{réponses JSON} ([yshift=-0.5cm]front.east);
+  \draw[fleche] ([yshift=0.5cm]api.east) -- node[above,font=\scriptsize\sffamily,text=grisdoux]{lecture écriture} ([yshift=0.5cm]db.west);
+  \draw[fleche] ([yshift=-0.5cm]db.west) -- node[below,font=\scriptsize\sffamily,text=grisdoux]{données persistées} ([yshift=-0.5cm]api.east);
+\end{tikzpicture}
+\caption{Architecture générale de VeriLot 2.0.}
+\label{fig:archi}
+\end{figure}
+
+\subsection{Structure du projet}
+
+\begin{table}[H]
+\centering
+\caption{Organisation des fichiers principaux.}
+\label{tab:structure}
+\small
+\begin{tabularx}{\textwidth}{@{}p{4.8cm}X@{}}
+\toprule
+\textbf{Élément} & \textbf{Rôle} \\
+\midrule
+\code{backend/app/merkle.py} & Empreintes SHA 256, arbre de Merkle, génération et évaluation des preuves. \\
+\code{backend/app/blockchain.py} & Blocs, transactions d'ancrage, preuve de travail, audit de chaîne. \\
+\code{backend/app/scellement.py} & Clé Ed25519 locale, signature et vérification des blocs. \\
+\code{backend/app/passeport.py} & Création et vérification autonome des passeports de preuve. \\
+\code{backend/app/service.py} & Logique métier, base SQLite, analytique, journal et vérifications. \\
+\code{backend/app/main.py} & API FastAPI et service du frontend compilé. \\
+\code{frontend/src/pages/} & Vues React : tableau de bord, lots, détail, vérification, blockchain. \\
+\code{backend/tests/} & Tests automatisés Merkle, blockchain et API. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Modèle de données}
+
+La base SQLite stocke cinq ensembles d'informations. La table \code{lots} conserve l'identité du lot, sa racine, son statut et le bloc d'ancrage éventuel. La table \code{fichiers} conserve les métadonnées et les empreintes de chaque fichier. La table \code{blocs} conserve l'en tête miné, la signature et les transactions d'ancrage au format JSON. La table \code{verifications} garde le verdict et les contrôles calculés. La table \code{activite} alimente le journal.
+
+\begin{table}[H]
+\centering
+\caption{Principaux points d'API.}
+\label{tab:api}
+\small
+\begin{tabularx}{\textwidth}{@{}p{4.1cm}p{1.2cm}X@{}}
+\toprule
+\textbf{Route} & \textbf{Méthode} & \textbf{Fonction} \\
+\midrule
+\code{/api/lots} & GET & Lister les lots avec statut, racine et indicateurs. \\
+\code{/api/lots} & POST & Créer un lot à partir de fichiers envoyés. \\
+\code{/api/lots/\{id\}} & GET & Obtenir le détail, les fichiers, l'arbre et l'ancrage. \\
+\code{/api/lots/\{id\}/fichiers/\{fid\}/preuve} & GET & Générer la preuve d'inclusion d'un fichier. \\
+\code{/api/lots/\{id\}/fichiers/\{fid\}/passeport} & GET & Exporter le passeport JSON autonome. \\
+\code{/api/lots/\{id\}/fichiers/\{fid\}/verifier} & POST & Vérifier un fichier fourni par rapport au lot. \\
+\code{/api/passeports/verifier} & POST & Vérifier un passeport et un fichier sans dépendre du lot en base. \\
+\code{/api/preuves/evaluer} & POST & Recalculer une preuve dans le laboratoire d'altération. \\
+\code{/api/blockchain} & GET & Consulter les blocs, la file d'attente et l'audit. \\
+\code{/api/blockchain/miner} & POST & Miner un bloc pour les lots en attente. \\
+\code{/api/analytique} & GET & Fournir les indicateurs du tableau de bord. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Fonctionnement de l'application}
+
+\subsection{Création d'un lot}
+
+L'utilisateur sélectionne un ensemble de fichiers, nomme le lot puis lance la création. Le backend lit chaque fichier en mémoire, calcule son empreinte SHA 256 et sa feuille de Merkle. Les feuilles sont assemblées en arbre jusqu'à la racine. Le lot est enregistré avec le statut en attente d'ancrage.
+
+L'interface affiche immédiatement la racine, la taille du lot, les empreintes et la structure de l'arbre. Les doublons de contenu sont signalés lorsqu'un même hash de fichier apparaît plusieurs fois.
+
+\subsection{Ancrage groupé}
+
+Les lots en attente sont visibles dans la file d'ancrage. Un clic sur le bouton de minage crée un bloc qui regroupe tous les lots en attente. Pour chaque lot, le service calcule une transaction d'ancrage. Les transactions sont ensuite organisées en arbre de Merkle, la racine de cet arbre est placée dans l'en tête du bloc, puis le bloc est miné et signé.
+
+Cette approche améliore la version initiale : plusieurs lots peuvent être scellés dans la même opération, tout en conservant une preuve individuelle par lot.
+
+\subsection{Passeport de preuve}
+
+Le passeport de preuve est un document JSON exportable. Il contient les informations nécessaires à une vérification autonome : identité du lot, empreinte du fichier, feuille, chemin de preuve, transaction d'ancrage, preuve Merkle du bloc, en tête du bloc, signature et clé publique de l'autorité.
+
+La vérification du passeport recalcule les empreintes, reconstruit la racine du lot, reconstruit la racine des ancrages du bloc, vérifie le hash miné puis vérifie la signature Ed25519. Le résultat affiche chaque contrôle séparément.
+
+\begin{encadre}{Valeur ajoutée du passeport}
+Le passeport transforme une vérification interne en preuve transportable. Un tiers peut contrôler le fichier sans consulter la base SQLite, à condition de disposer du passeport et de la clé d'autorité attendue.
+\end{encadre}
+
+\subsection{Laboratoire d'altération}
+
+Le laboratoire permet de charger une preuve réelle puis de modifier un caractère de la feuille ou de la racine attendue. Le recalcul montre immédiatement que la racine reconstruite ne correspond plus. Cette vue rend visible la sensibilité du mécanisme cryptographique.
+\section{Démonstration}
+
+\subsection{Jeu de données}
+
+La démonstration a été préparée avec un script de génération. Quatre lots ont été créés, pour un total de quinze fichiers. Deux blocs ont été minés après le bloc génésis. Trois lots sont ancrés et un lot reste en attente afin d'illustrer la file d'ancrage. Cinq vérifications ont été enregistrées, dont une vérification rejetée après modification d'un fichier.
+
+\begin{table}[H]
+\centering
+\caption{Indicateurs observés sur la démonstration.}
+\label{tab:demo}
+\small
+\begin{tabularx}{\textwidth}{@{}lX@{}}
+\toprule
+\textbf{Indicateur} & \textbf{Valeur observée} \\
+\midrule
+Lots créés & 4 lots, dont 3 ancrés et 1 en attente \\
+Fichiers protégés & 15 fichiers, 4 341 octets au total \\
+Blocs & 3 blocs au total, hauteur 2, chaîne valide \\
+Vérifications & 5 contrôles, 4 valides, 1 rejeté, taux de réussite 80,0 \% \\
+Doublons & 1 groupe détecté, 2 fichiers concernés \\
+Autorité de sceau & Clé Ed25519 locale, signature vérifiée à l'audit \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Tableau de bord}
+
+Le tableau de bord présente les indicateurs utiles à la décision : nombre de lots, volume de fichiers, taux de réussite des vérifications, état de la chaîne, file d'attente d'ancrage, activité récente et série sur sept jours.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.93\textwidth]{captures/dashboard.png}
+\caption{Tableau de bord de VeriLot 2.0.}
+\label{fig:dashboard}
+\end{figure}
+
+\subsection{Création et inspection d'un lot}
+
+La vue des lots affiche la racine Merkle, le statut d'ancrage et les métadonnées principales. La fiche détail montre les fichiers, les empreintes, l'arbre de Merkle et la preuve d'inclusion du fichier sélectionné.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.93\textwidth]{captures/lots.png}
+\caption{Liste des lots avec racine Merkle et statut d'ancrage.}
+\label{fig:lots}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.93\textwidth]{captures/lot_detail.png}
+\caption{Fiche d'un lot : identité, ancrage blockchain et empreintes des fichiers.}
+\label{fig:lotdetail}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.93\textwidth]{captures/lot_preuve.png}
+\caption{Arbre de Merkle et preuve d'inclusion reconstruite pas à pas.}
+\label{fig:preuve}
+\end{figure}
+
+\subsection{Vérification et laboratoire d'altération}
+
+La page de vérification offre deux usages complémentaires. Le premier contrôle un passeport JSON avec un fichier fourni. Le second charge une preuve réelle puis permet d'altérer un élément pour observer l'échec de reconstruction.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.93\textwidth]{captures/verification.png}
+\caption{Vérification d'un passeport de preuve autonome.}
+\label{fig:verification}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.93\textwidth]{captures/labo.png}
+\caption{Laboratoire d'altération : une preuve réelle peut être modifiée puis évaluée.}
+\label{fig:labo}
+\end{figure}
+
+\subsection{Explorateur blockchain}
+
+L'explorateur montre les blocs du plus récent au plus ancien, l'audit d'intégrité, la file d'attente et le détail des transactions d'ancrage. Pour chaque bloc, l'interface affiche le hash, le hash précédent, la racine des ancrages, le nonce, la signature Ed25519 et les contrôles d'audit.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.93\textwidth]{captures/blockchain.png}
+\caption{Explorateur de la blockchain locale avec audit et ancrages groupés.}
+\label{fig:blockchain}
+\end{figure}
+\subsection{Valeurs réelles issues de l'exécution}
+
+Les valeurs ci dessous proviennent de l'exécution réelle de la version 2.
+
+\begin{table}[H]
+\centering
+\caption{Empreintes réelles des lots de démonstration.}
+\label{tab:racinelots}
+\small
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{4.1cm}X@{}}
+\toprule
+\textbf{Élément} & \textbf{Empreinte} \\
+\midrule
+Racine du lot 1 \par {\footnotesize\color{grisdoux}Dossier de candidature 2026} & \code{508d08e4ea5b9e241e32429a30125ce3b07028cce534f59b4cdb5879be8c889a} \\
+\addlinespace
+Racine du lot 2 \par {\footnotesize\color{grisdoux}Budget association 2026} & \code{3c679bc6eadec5b6deb29340e6bed8150246cf7447a98ed873d5964f6d1164a1} \\
+\addlinespace
+Racine du lot 3 \par {\footnotesize\color{grisdoux}Relevés capteurs entrepôt} & \code{aaf8070938fd0431b5df0b5ca149b6ae02a3035828b8d65b25e7360e0d14f359} \\
+\addlinespace
+Racine du lot 4 \par {\footnotesize\color{grisdoux}Certificats qualité fournisseurs} & \code{a5bb477b3cc7c8ff49c16f2d97b1bb06a9c51c83a5e3b2c7e1ba4a6f8ce8cce0} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Blocs réels observés dans la blockchain locale.}
+\label{tab:blocs}
+\small
+\begin{tabularx}{\textwidth}{@{}p{1.0cm}p{1.2cm}p{1.4cm}X@{}}
+\toprule
+\textbf{Bloc} & \textbf{Nonce} & \textbf{Ancrages} & \textbf{Hash du bloc} \\
+\midrule
+0 & 73039 & 0 & \code{0000eeb6a365c30dbd9fd2fc83d6a240c7964e14e12fff9fb4f2bf920bff77b5} \\
+1 & 26178 & 2 & \code{0000ef18b6ae2ad8353b606d4dad408ea2633e51b5b958eaa6ccfe1cebd51618} \\
+2 & 62469 & 1 & \code{00001be8d9a2979992827fdd6be6d02c89c367b0bb3a79f55d7b477d7e13ac22} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Le bloc 1 contient deux transactions d'ancrage, une pour le lot 1 et une pour le lot 2. La racine Merkle des ancrages de ce bloc est :
+
+\begin{center}
+\code{0abe5e9c787a8092e715c43f9b6a8dfd944b0190f681ef052ab3bc07bc7f47d0}
+\end{center}
+
+Les transactions d'ancrage réelles du bloc 1 sont :
+
+\begin{center}
+\code{ba24c42ac4608c2aaedeb907c16a43081005309a106df21ab7d0c2ad55c03bd9} \par
+{\footnotesize\color{grisdoux}Lot 1 : Dossier de candidature 2026}\par
+\vspace{0.4em}
+\code{fb8d9e3ceb1e74448a3d725f508b34c8dcd242c18bbf3510cee237fb2d5b1232} \par
+{\footnotesize\color{grisdoux}Lot 2 : Budget association 2026}
+\end{center}
+
+\subsection{Cas de fichier modifié}
+
+La vérification a été exécutée sur le fichier \code{releve\_notes.csv} du lot 1. La version originale a produit un verdict valide. Une copie modifiée, dans laquelle une note a été changée, a produit un verdict rejeté. Les contrôles d'empreinte, de feuille et de preuve ont échoué, tandis que l'ancrage et l'audit de la chaîne sont restés valides. Ce résultat montre que l'altération provient bien du fichier présenté et non de la blockchain.
+
+\subsection{Affichage mobile}
+
+L'interface a aussi été vérifiée sur un format mobile. Les cartes s'empilent en une colonne, les actions restent accessibles et les zones de hash peuvent être copiées ou parcourues horizontalement sans casser la mise en page.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.42\textwidth]{captures/mobile.png}
+\caption{Vue mobile du tableau de bord VeriLot 2.0.}
+\label{fig:mobile}
+\end{figure}
+\section{Tests et validation}
+
+\subsection{Tests automatisés}
+
+La version 2 est couverte par 32 tests automatisés exécutés avec Pytest. Les tests Merkle vérifient la séparation de domaine, la construction de l'arbre, la duplication des nœuds impairs, la génération de preuves, le rejet des feuilles modifiées, le rejet des frères ou positions altérés et la gestion des entrées invalides.
+
+Les tests blockchain vérifient le bloc génésis, l'ancrage groupé de plusieurs lots, le chaînage entre blocs, la détection d'une altération des transactions, la détection d'un lien précédent rompu, la détection d'une signature modifiée, la détection d'une preuve de travail invalide et la preuve Merkle des ancrages.
+
+Les tests API couvrent le flux complet : création de lot, minage, preuve d'inclusion, vérification d'un fichier original, rejet d'une copie modifiée, génération et vérification de passeport, rejet d'un passeport falsifié, audit de la chaîne, analytique, journal, doublons, fichier vide et cas d'erreur.
+
+\begin{table}[H]
+\centering
+\caption{Résultats des tests automatisés.}
+\label{tab:tests}
+\small
+\begin{tabularx}{\textwidth}{@{}p{4.4cm}ccX@{}}
+\toprule
+\textbf{Fichier de test} & \textbf{Tests} & \textbf{Résultat} & \textbf{Couverture principale} \\
+\midrule
+\code{tests/test\_merkle.py} & 9 & Validés & Hachage, arbre, preuves, altérations, erreurs. \\
+\code{tests/test\_blockchain.py} & 9 & Validés & Minage, ancrage groupé, signature, audit, altérations. \\
+\code{tests/test\_api.py} & 14 & Validés & Flux API complet, passeport, doublons, cas limites. \\
+\midrule
+\textbf{Total} & \textbf{32} & \textbf{Validés} & Exécution complète sans échec. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Validation manuelle}
+
+La validation manuelle a porté sur les scénarios suivants.
+
+\begin{itemize}[leftmargin=1.4em,itemsep=0.2em]
+  \item Création d'un lot depuis l'interface et affichage de la racine.
+  \item Minage d'un bloc groupant plusieurs lots en attente.
+  \item Génération d'une preuve d'inclusion et vérification du fichier original.
+  \item Modification d'une copie du fichier puis rejet par la vérification.
+  \item Export d'un passeport JSON puis vérification du passeport dans l'interface.
+  \item Altération d'une preuve dans le laboratoire puis constat de l'échec.
+  \item Consultation de l'audit blockchain et de l'explorateur.
+  \item Vérification du rendu sur format mobile.
+\end{itemize}
+
+\section{Limites et perspectives}
+
+\subsection{Limites actuelles}
+
+La blockchain reste locale et pédagogique. Elle ne met pas en œuvre de réseau pair à pair, de consensus distribué ni de mécanisme économique. La signature Ed25519 repose sur une clé d'autorité locale stockée sur la machine ; dans un contexte de production, cette clé devrait être protégée par un coffre matériel ou un service de gestion de clés.
+
+La persistance est locale à un seul service. La plateforme ne gère pas encore l'authentification des utilisateurs, les rôles, ni la révocation de lots. Enfin, l'explorateur ne propose pas encore de visualisation animée de la reconstruction de preuve étape par étape.
+
+\subsection{Perspectives}
+
+Plusieurs prolongements sont envisageables.
+
+\begin{itemize}[leftmargin=1.4em,itemsep=0.2em]
+  \item Ajouter une authentification et des rôles pour distinguer dépôt, ancrage et vérification.
+  \item Signer les passeports avec une clé d'organisation certifiée et publier la clé publique.
+  \item Permettre la vérification hors ligne directement dans le navigateur par WebAssembly.
+  \item Connecter l'ancrage à un registre distribué public en conservant les données sensibles hors chaîne.
+  \item Ajouter une comparaison visuelle de deux versions d'un fichier et un export de rapport de vérification.
+\end{itemize}
+
+\section{Conclusion}
+
+VeriLot 2.0 montre qu'une preuve d'intégrité peut être à la fois rigoureuse, explicable et utilisable. L'empreinte SHA 256 identifie chaque fichier, l'arbre de Merkle résume un lot complet, la blockchain locale ancre la racine dans un historique ordonné, et la signature Ed25519 scelle chaque bloc.
+
+L'évolution majeure de cette version est l'ancrage groupé avec double preuve : un fichier prouve son appartenance à un lot, puis le lot prouve son appartenance à un bloc. Le passeport de preuve complète ce dispositif en rendant la vérification transportable et autonome.
+
+La démonstration confirme le résultat attendu : un fichier original est validé, une copie modifiée est rejetée, et la cause de l'échec est visible contrôle par contrôle. Le projet répond ainsi au cahier des charges tout en proposant une base plus robuste pour des usages réels de traçabilité documentaire.
+
+\vspace{0.5em}
+\begin{center}
+\color{grisdoux}\small
+Rapport réalisé par Aya Laghnam\quad|\quad ENSAM\quad|\quad 19 décembre 2026
+\end{center}
+
+\end{document}

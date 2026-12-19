@@ -7,3 +7,7 @@ frontend/dist/
 backend/data/
 .DS_Store
 *.log
+rapport/*.aux
+rapport/*.log
+rapport/*.out
+rapport/*.toc

@@ -216,9 +216,22 @@ def verifications(limite: int = Query(60, ge=1, le=300)) -> list[dict]:
 # ---------------------------------------------------------------------------
 # Frontend React compilé (service en production locale)
 # ---------------------------------------------------------------------------
+from fastapi.responses import FileResponse
+
 _dossier_frontend = config.dossier_frontend()
 if (_dossier_frontend / "index.html").exists():
-    app.mount("/", StaticFiles(directory=str(_dossier_frontend), html=True), name="frontend")
+    app.mount("/assets", StaticFiles(directory=str(_dossier_frontend / "assets")), name="assets")
+
+    @app.get("/{chemin_complet:path}", include_in_schema=False)
+    def spa_fallback(chemin_complet: str):
+        candidat = (_dossier_frontend / chemin_complet).resolve()
+        try:
+            candidat.relative_to(_dossier_frontend.resolve())
+        except ValueError:
+            return FileResponse(_dossier_frontend / "index.html")
+        if chemin_complet and candidat.is_file():
+            return FileResponse(candidat)
+        return FileResponse(_dossier_frontend / "index.html")
 else:
 
     @app.get("/", include_in_schema=False)
